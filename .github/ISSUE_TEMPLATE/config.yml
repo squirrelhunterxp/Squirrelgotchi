@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Chat, questions and video reviews
+    url: https://github.com/squirrelhunterxp/Squirrelgotchi/discussions
+    about: Post on the Discussions board
+  - name: Squirrel Hunter XP on YouTube
+    url: https://www.youtube.com/@SquirrelHunterXP
+    about: Videos and updates

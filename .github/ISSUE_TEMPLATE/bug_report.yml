@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in Squirrelgotchi doesn't work right
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: device
+    attributes:
+      label: Which device?
+      options:
+        - M5Stack StickS3
+        - M5Stack Cardputer ADV
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - M5Burner
+        - Launcher (Cardputer)
+        - Arduino IDE
+        - Other
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What were you doing, and what went wrong? A photo or video of the screen helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+  - type: input
+    id: where
+    attributes:
+      label: Where in the game?
+      description: For example "Apache Patrol", "MEET-UP", "LINK GAMES > Quick Draw" or "main screen"
