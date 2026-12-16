@@ -4731,14 +4731,15 @@ void onNewDay() {
 
 // ============================================================ MENUS (one item per screen)
 // menuId: 0 top, 1 games, 2 settings, 3 power
-const int MI_GAMES = 0, MI_STATUS = 1, MI_JOURNAL = 2, MI_WARD = 3, MI_SETTINGS = 4, MI_POWER = 5, MI_NEW = 6, MI_ABOUT = 7, MI_MEET = 8, MI_BACK = 9;
+const int MI_GAMES = 0, MI_STATUS = 1, MI_JOURNAL = 2, MI_WARD = 3, MI_SETTINGS = 4, MI_POWER = 5, MI_NEW = 6, MI_ABOUT = 7, MI_MEET = 8, MI_BACK = 9, MI_LINK = 10;   // #52: LINK GAMES sits in MENU right under MEET-UP
+const int MI_LINK_POS = 9;               // its place in the MENU list (BACK is after it)
 // settings ids
 const int SI_VOL = 0, SI_BRI = 1, SI_LEVEL = 2, SI_ALERTS = 3, SI_SCREEN = 4, SI_TILT = 5, SI_TURN = 6, SI_FLIP = 7, SI_SPEED = 8, SI_BACK = 9, SI_MUSIC = 10;
-int menuIds[NG + 3];
+int menuIds[NG + 4];
 int menuCount() {
   int n = 0;
-  if (menuId == 0) { for (int i = 0; i <= MI_BACK; i++) menuIds[n++] = i; }
-  else if (menuId == 1) { menuIds[n++] = -2; for (int g = 0; g < NG; g++) if (knows(g)) menuIds[n++] = g; menuIds[n++] = -1; }   // -2 = LINK GAMES
+  if (menuId == 0) { for (int i = 0; i <= MI_MEET; i++) menuIds[n++] = i; menuIds[n++] = MI_LINK; menuIds[n++] = MI_BACK; }
+  else if (menuId == 1) { for (int g = 0; g < NG; g++) if (knows(g)) menuIds[n++] = g; menuIds[n++] = -1; }   // #52: GAMES = your own games only
   else if (menuId == 4) { for (int i = 0; i < LK_N; i++) menuIds[n++] = 100 + i; menuIds[n++] = -1; }
   else if (menuId == 2) {
     menuIds[n++] = SI_VOL; menuIds[n++] = SI_MUSIC; menuIds[n++] = SI_BRI; menuIds[n++] = SI_LEVEL; menuIds[n++] = SI_ALERTS;
@@ -4771,8 +4772,9 @@ void itemText(int id, const char** l1, const char** l2, char* desc, int cap) {
   static char v1[24];
   *l2 = nullptr;
   if (menuId == 0) {
-    static const char* const tL[10] = {"GAMES", "STATUS", "JOURNAL", "WARDROBE", "SETTINGS", "POWER", "NEW GAME", "ABOUT", "MEET-UP", "BACK"};
+    static const char* const tL[11] = {"GAMES", "STATUS", "JOURNAL", "WARDROBE", "SETTINGS", "POWER", "NEW GAME", "ABOUT", "MEET-UP", "BACK", "LINK"};
     *l1 = tL[id];
+    if (id == MI_LINK) *l2 = "GAMES";
     if (id == MI_MEET && bleOn) *l2 = "is ON";
     switch (id) {
       case 0: snprintf(desc, cap, "Play a game"); break;
@@ -4783,12 +4785,12 @@ void itemText(int id, const char** l1, const char** l2, char* desc, int cap) {
       case 5: snprintf(desc, cap, "Turn off or restart"); break;
       case 6: snprintf(desc, cap, "Start over from an acorn"); break;
       case 7: snprintf(desc, cap, "Who made this game"); break;
+      case MI_LINK: snprintf(desc, cap, "%s", friendNear() ? "Play a game with a friend" : bleOn ? "Waiting for a friend nearby..." : "Turn on MEET-UP first"); break;
       case 8: if (bleOn) snprintf(desc, cap, "%lu:%02lu left. Pick to turn off", (unsigned long)(meetLeftS() / 60), (unsigned long)(meetLeftS() % 60));
               else snprintf(desc, cap, "Look for friends nearby (5 min)"); break;
       default: snprintf(desc, cap, "Return to %s", stage ? petName() : "the acorn"); break;
     }
   } else if (menuId == 1) {
-    if (id == -2) { *l1 = "LINK"; *l2 = "GAMES"; snprintf(desc, cap, "%s", friendNear() ? "Play a game with a friend" : "Turn on MEET-UP near a friend"); return; }
     if (id < 0) { *l1 = "BACK"; snprintf(desc, cap, "More games are hiding on the trail..."); return; }
     *l1 = GAMES[id].line1; *l2 = GAMES[id].line2;
     const char* b = gameBlocked(id);
@@ -4797,7 +4799,7 @@ void itemText(int id, const char** l1, const char** l2, char* desc, int cap) {
     else if (best > 0) snprintf(desc, cap, "%s  Best: %d", GAMES[id].desc, best);
     else snprintf(desc, cap, "%s", GAMES[id].desc);
   } else if (menuId == 4) {
-    if (id < 0) { *l1 = "BACK"; snprintf(desc, cap, "Back to GAMES"); return; }
+    if (id < 0) { *l1 = "BACK"; snprintf(desc, cap, "Back to MENU"); return; }
     *l1 = LK_NAME[id - 100]; snprintf(desc, cap, "%s", LK_DESC[id - 100]);
   } else if (menuId == 2) {
     static const char* const tDIFF[3] = {"Easy", "Normal", "Hard"};
@@ -4822,7 +4824,6 @@ void itemText(int id, const char** l1, const char** l2, char* desc, int cap) {
   }
 }
 void drawMenuIcon(int id, int cx, int cy, uint32_t t) {
-  if (menuId == 1 && id == -2) { drawHeart(cx - 4, cy - 2, C_RED); for (int k = 0; k < 3; k++) cv.drawCircle(cx, cy, 8 + k * 4, rgb(80, 150, 230)); return; }
   if (menuId == 4) { if (id >= 100) drawGameIcon(LK_ICON[id - 100], cx, cy, t); else cv.fillTriangle(cx - 10, cy, cx + 4, cy - 9, cx + 4, cy + 9, C_CREAM); return; }
   if (menuId == 1) { if (id >= 0) drawGameIcon(id, cx, cy, t); else cv.fillTriangle(cx - 10, cy, cx + 4, cy - 9, cx + 4, cy + 9, C_CREAM); return; }
   if (menuId == 2) {
@@ -4851,6 +4852,7 @@ void drawMenuIcon(int id, int cx, int cy, uint32_t t) {
     case MI_NEW: drawNutBody(cx, cy + 14); drawCracks(cx, cy + 14, 2); break;
     case MI_ABOUT: cv.fillRoundRect(cx - 11, cy - 7, 22, 15, 4, C_RED); cv.fillTriangle(cx - 3, cy - 4, cx - 3, cy + 4, cx + 5, cy, TFT_WHITE); break;
     case MI_MEET: drawHeart(cx - 4, cy - 2, C_RED); for (int k = 0; k < 3; k++) { cv.drawCircle(cx, cy, 8 + k * 4, rgb(80, 150, 230)); } break;
+    case MI_LINK: for (int k = 0; k < 2; k++) cv.drawCircle(cx, cy, 10 + k * 4, rgb(80, 150, 230)); drawGameIcon(G_TTT, cx, cy, t); break;
     default: cv.fillTriangle(cx - 10, cy, cx + 4, cy - 9, cx + 4, cy + 9, C_CREAM); break;
   }
 }
@@ -4981,15 +4983,15 @@ void menuPick(uint32_t now) {
       case MI_NEW: confirmStep = 0; confirmSel = 0; mode = M_CONFIRM; modeStart = now; break;
       case MI_ABOUT: openAbout(); break;
       case MI_MEET: if (bleOn) { stopMeet(false); closeMenus(); } else startMeet(); break;
+      case MI_LINK: if (friendNear()) openMenu(4); else { PLAY(J_NO); toast(bleOn ? "No friend nearby yet. They need MEET-UP on too." : "Turn on MEET-UP first (MENU > MEET-UP)."); } return;
       default: closeMenus(); break;
     }
   } else if (menuId == 1) {
-    if (id == -2) { if (friendNear()) openMenu(4); else { PLAY(J_NO); toast(bleOn ? "No friend nearby yet. They need MEET-UP on too." : "Turn on MEET-UP first (MENU > MEET-UP)."); } return; }
     if (id < 0) { openMenu(0); return; }
     if (gameBlocked(id)) { PLAY(J_NO); return; }
     startGameMenu(id);
   } else if (menuId == 4) {
-    if (id < 0) { openMenu(1); return; }
+    if (id < 0) { openMenu(0); menuSel = MI_LINK_POS; return; }
     startLink(id - 100);
   } else if (menuId == 2) {
     switch (id) {
@@ -5016,7 +5018,7 @@ void menuPick(uint32_t now) {
 }
 void updateMenu(uint32_t now) {
   if (evTop) { closeMenus(); return; }
-  if (evChord) { if (menuId == 0) closeMenus(); else { if (menuId == 4) { openMenu(1); return; } int back = menuId == 1 ? MI_GAMES : menuId == 2 ? MI_SETTINGS : MI_POWER; openMenu(0); menuSel = back; } return; }
+  if (evChord) { if (menuId == 0) closeMenus(); else { if (menuId == 4) { openMenu(0); menuSel = MI_LINK_POS; return; } int back = menuId == 1 ? MI_GAMES : menuId == 2 ? MI_SETTINGS : MI_POWER; openMenu(0); menuSel = back; } return; }
   if (evBc) menuMove(1, now);
   if (evBh) menuMove(-1, now);
   if (evAc || evAh) menuPick(now);
@@ -10972,7 +10974,7 @@ void lrDraw(uint32_t now) {
 void updateLink(uint32_t now) {
   lastInput = now;                                        // the screen stays on while you play
   if (lkAdvDirty && since(now, lkAdvT) > 150) { lkAdvDirty = false; lkAdvT = now; bleRefreshAdv(); }
-  if (evChord || evTop) { PLAY(J_CLICK); lkG = -1; lkMyG = 0; lkMyS = 0; lkAdvDirty = true; bleRefreshAdv(); openMenu(1); return; }
+  if (evChord || evTop) { PLAY(J_CLICK); lkG = -1; lkMyG = 0; lkMyS = 0; lkAdvDirty = true; bleRefreshAdv(); openMenu(0); menuSel = MI_LINK_POS; return; }   // #52: back to MENU (LINK GAMES)
   bool heard = lkReadFriend();
   if (lkPhase == 3) { if (since(now, lkDoneT) > 2500 || ((evAc || evBc) && since(now, lkDoneT) > 600)) lkEnd(); return; }
   if (!bleOn || !peerMs || since(now, peerMs) > 8000) { if (lkPhase == 0 && since(now, modeStart) < 8000) return; lkFinish(2); return; }
